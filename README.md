@@ -4,8 +4,8 @@ A learning project that grows a tiny AI agent into an online service.
 
 | Step | Topic | Status |
 |---|---|---|
-| 1 | [A small agent on your computer](docs/01-agent-basics.md) | Code ready |
-| 2 | Turn the agent into an API service | Planned |
+| 1 | [A small agent on your computer](docs/01-agent-basics.md) | Done |
+| 2 | [Turn the agent into an API service](docs/02-service-basics.md) | Code ready |
 | 3 | Make the service safe and reliable | Planned |
 | 4 | Run it on a server | Planned |
 
@@ -38,3 +38,13 @@ Never commit a key or paste it into a chat.
 ```powershell
 .venv\Scripts\python -m hello_agent "What time is it in Tehran, and what is 23 * 47?"
 ```
+
+## Run the service
+
+Provide credentials as above, then start the service and leave the window open. Ctrl+C stops it.
+
+```powershell
+.venv\Scripts\python -m service
+```
+
+Open <http://127.0.0.1:8000/docs> to send tasks from the browser.

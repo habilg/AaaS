@@ -1,6 +1,6 @@
 # Agent service (`agent-service`): behavior
 
-Status: draft, waiting for approval. No code for this step exists yet.
+Status: approved by the owner on 2027-01-01 and built. The three answers can be revisited, see "Decisions".
 
 - **Job:** a program sends a task to the agent over HTTP, goes on with its own work, and collects the answer later.
 - **App:** run, records; runs on one computer, tested on Windows first.
@@ -26,7 +26,8 @@ Status: draft, waiting for approval. No code for this step exists yet.
 | `queued` | accepted, not started | the service restarts | `failed` |
 | `running` | in progress | the agent finishes normally | `succeeded` |
 | `running` | in progress | an error, the step limit or a cut-off reply | `failed` |
-| `running` | in progress | the service restarts | `failed` |
+| `running` | in progress | the service crashes and starts again | `failed` |
+| `running` | in progress | the service is stopped with Ctrl+C | the task may finish first, because it is already being paid for |
 | `succeeded` | answer and cost | final | |
 | `failed` | reason, and the cost if known | final; the caller may send the task again | |
 
@@ -35,10 +36,9 @@ Status: draft, waiting for approval. No code for this step exists yet.
 | # | Together with | Result | Trap |
 |---|---|---|---|
 | C1 | the caller disconnects while the task runs | the task goes on; the result waits under its id | |
-| C2 | the service stops while a task runs | at the next start the task is `failed` with reason `interrupted`; it never restarts by itself | T23 |
+| C2 | the service crashes while a task runs | at the next start the task is `failed` with reason `interrupted`; it never restarts by itself | T23 |
 | C3 | two workers look for work together | each task is run by one worker only | T3 |
-
-Seen and left out: two copies of the service on one database (one process only in this step).
+| C4 | a second copy of the service starts on the same database | it refuses to start, so it cannot mark the first copy's tasks as `interrupted` | T5 |
 
 ## Failures
 
@@ -55,17 +55,21 @@ Seen and left out: two copies of the service on one database (one process only i
 - Protection against the same request sent twice: step 3. Until then a repeated `POST` makes a second task and costs again.
 - Running on a server: step 4.
 
-## Questions
+## Decisions
 
-1. Should unfinished tasks start again after a restart? Recommended: no, mark them `failed`, because an automatic restart can pay twice for the same work.
-2. How many tasks run at the same time? Recommended: 2, because it shows real concurrency and stays cheap.
-3. Is cancel needed in this step? Recommended: no, because a task has at most 6 model calls and usually ends in seconds.
+The owner agreed to these on 2027-01-01 in order to move on, without being sure of their later effect.
+`docs/02-service-basics.md` shows that effect and where each one lives in the code.
+
+1. Unfinished tasks do not start again after a restart; they become `failed`.
+2. Two tasks run at the same time.
+3. There is no cancel in this step.
 
 ## Acceptance
 
-- [ ] B1: the `POST` answers before the agent has finished (test)
-- [ ] B2, B3: the same task later shows `succeeded` with answer and cost (test, and by hand on the real API)
-- [ ] B4, C3: three tasks with two workers: one waits, and each runs once (test)
-- [ ] B5: finish a task, restart, read it again (test)
-- [ ] C2: stop during a task, restart: `failed`, `interrupted`, and no new model call (test)
-- [ ] F1 to F4: each returns the code above, and F1 and F4 save nothing (test)
+- [x] B1: the `POST` answers before the agent has finished (test)
+- [x] B2, B3: the same task later shows `succeeded` with answer and cost (test; still to do by hand on the real API)
+- [x] B4, C3: three tasks with two workers: one waits, and each runs once (test)
+- [x] B5: finish a task, restart, read it again (test)
+- [x] C2: stop during a task, restart: `failed`, `interrupted`, and no new model call (test)
+- [x] C4: start the service twice: the second one stops with a message (test)
+- [x] F1 to F4: each returns the code above, and F1 and F4 save nothing (test)
