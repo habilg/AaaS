@@ -10,10 +10,8 @@ MODEL = "claude-haiku-5-5"
 INPUT_PRICE = 0.10 / 1_000_000
 OUTPUT_PRICE = 0.50 / 1_000_000
 
-SYSTEM_PROMPT = (
-    "You are a helpful assistant. Use your tools for arithmetic and for the "
-    "current time instead of guessing. Answer in the user's language."
-)
+# EXPERIMENT: the hint "use your tools for arithmetic" is removed here on purpose.
+SYSTEM_PROMPT = "You are a helpful assistant. Answer in the user's language."
 
 
 @dataclass

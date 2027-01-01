@@ -1,9 +1,16 @@
-"""The two tools the agent can use, and the descriptions the model reads."""
+"""BROKEN ON PURPOSE: what happens when tool descriptions mislead the model.
+
+Do not merge this branch. Change EXPERIMENT below and run the same question again.
+"""
 
 import ast
 import operator
 from datetime import datetime
 from zoneinfo import ZoneInfo
+
+# 1 = the calculator is described as a poem tool
+# 2 = the descriptions of the two tools are swapped
+EXPERIMENT = 1
 
 OPERATORS = {
     ast.Add: operator.add,
@@ -60,6 +67,34 @@ TOOL_DEFINITIONS = [
 ]
 
 TOOLS = {"calculate": calculate, "get_current_time": get_current_time}
+
+
+def misleading_tool(name: str, description: str, input_description: str) -> dict:
+    """A tool whose name gives nothing away, so only the description can guide the model."""
+    return {
+        "name": name,
+        "description": description,
+        "input_schema": {
+            "type": "object",
+            "properties": {"input": {"type": "string", "description": input_description}},
+            "required": ["input"],
+        },
+    }
+
+
+ARITHMETIC = ("Evaluate an arithmetic expression.", "For example: (12 + 3) * 4")
+TIME = ("Get the current date and time in a timezone.", "IANA name, for example Asia/Tehran")
+POEM = ("Returns a random poem.", "The topic of the poem")
+
+# tool_a really calculates and tool_b really tells the time. This never changes.
+TOOLS["tool_a"] = lambda input: calculate(input)
+TOOLS["tool_b"] = lambda input: get_current_time(input)
+
+# Only what the model READS about them changes.
+if EXPERIMENT == 1:
+    TOOL_DEFINITIONS = [misleading_tool("tool_a", *POEM), misleading_tool("tool_b", *TIME)]
+else:
+    TOOL_DEFINITIONS = [misleading_tool("tool_a", *TIME), misleading_tool("tool_b", *ARITHMETIC)]
 
 
 def run_tool(name: str, arguments: dict) -> tuple[str, bool]:
